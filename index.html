@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow Pro - Smart Task Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-gray-800 border-b border-gray-700 py-4 px-6 flex justify-between items-center shadow-md">
+        <div class="flex items-center space-x-3">
+            <div class="bg-indigo-600 text-white p-2 rounded-xl font-bold text-xl shadow-lg">⚡ TF</div>
+            <h1 class="text-xl font-bold tracking-wide">TaskFlow <span class="text-indigo-400">Pro</span></h1>
+        </div>
+        <div class="flex items-center space-x-4">
+            <span id="dateDisplay" class="text-sm text-gray-400 hidden sm:inline"></span>
+            <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg font-medium shadow transition flex items-center space-x-2">
+                <span>+ নতুন টাস্ক</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Analytics/Stats Card -->
+        <div class="md:col-span-3 grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="bg-gray-800 p-4 rounded-xl border border-gray-700 shadow-sm">
+                <p class="text-gray-400 text-xs uppercase font-semibold">মোট টাস্ক</p>
+                <p id="totalCount" class="text-2xl font-bold mt-1 text-white">0</p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-xl border border-gray-700 shadow-sm">
+                <p class="text-gray-400 text-xs uppercase font-semibold">চলমান (In Progress)</p>
+                <p id="progressCount" class="text-2xl font-bold mt-1 text-yellow-400">0</p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-xl border border-gray-700 shadow-sm">
+                <p class="text-gray-400 text-xs uppercase font-semibold">সম্পন্ন (Done)</p>
+                <p id="doneCount" class="text-2xl font-bold mt-1 text-green-400">0</p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-xl border border-gray-700 shadow-sm">
+                <p class="text-gray-400 text-xs uppercase font-semibold">উচ্চ অগ্রাধিকার</p>
+                <p id="highCount" class="text-2xl font-bold mt-1 text-red-400">0</p>
+            </div>
+        </div>
+
+        <!-- Task List Section -->
+        <div class="md:col-span-3 bg-gray-800 rounded-xl border border-gray-700 shadow-lg overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-gray-700 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <h2 class="font-semibold text-lg">আপনার টাস্কসমূহ</h2>
+                <div class="flex items-center space-x-2 w-full sm:w-auto">
+                    <input type="text5" id="searchInput" oninput="renderTasks()" placeholder="টাস্ক খুঁজুন..." class="bg-gray-700 text-sm px-3 py-2 rounded-lg border border-gray-600 focus:outline-none focus:border-indigo-500 w-full sm:w-64">
+                    <select id="filterStatus" onchange="renderTasks()" class="bg-gray-700 text-sm px-3 py-2 rounded-lg border border-gray-600 focus:outline-none focus:border-indigo-500">
+                        <option value="all">সব স্ট্যাটাস</option>
+                        <option value="todo">করতে হবে</option>
+                        <option value="inprogress">চলমান</option>
+                        <option value="done">সম্পন্ন</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Tasks Container -->
+            <div id="taskList" class="divide-y divide-gray-700 overflow-y-auto max-h-[500px]">
+                <!-- Dynamic Tasks Here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Add Task Modal -->
+    <div id="taskModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-gray-800 rounded-2xl border border-gray-700 w-full max-w-md p-6 shadow-2xl">
+            <h3 class="text-xl font-bold mb-4">নতুন টাস্ক যোগ করুন</h3>
+            <form id="taskForm" onsubmit="handleAddTask(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">টাস্কের নাম</label>
+                    <input type="text" id="taskTitle" required placeholder="যেমন: ল্যান্ডিং পেজ ডিজাইন" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">বিবরণ</label>
+                    <textarea id="taskDesc" rows="3" placeholder="বিস্তারিত লিখুন..." class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">অগ্রাধিকার</label>
+                        <select id="taskPriority" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500">
+                            <option value="low">সাধারণ</option>
+                            <option value="medium">মাঝারি</option>
+                            <option value="high">উচ্চ</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">স্ট্যাটাস</label>
+                        <select id="taskStatus" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500">
+                            <option value="todo">করতে হবে</option>
+                            <option value="inprogress">চলমান</option>
+                            <option value="done">সম্পন্ন</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3 pt-2">
+                    <button type="button" onclick="closeModal()" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg text-sm">বাতিল</button>
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 px-5 py-2 rounded-lg text-sm font-medium">সেভ করুন</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 border-t border-gray-700 py-3 text-center text-xs text-gray-400">
+        TaskFlow Pro &copy; 2025 | Powered by Agent Company
+    </footer>
+
+    <!-- Script -->
+    <script>
+        // Date Display
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('bn-BD', options);
+
+        // State
+        let tasks = JSON.parse(localStorage.getItem('taskflow_tasks')) || [
+            { id: 1, title: 'প্রজেক্ট প্রপোজাল তৈরি', desc: 'ক্লায়েন্টের জন্য ফাইনাল ডকুমেন্ট রেডি করা', priority: 'high', status: 'inprogress' },
+            { id: 2, title: 'কোড রিভিউ ও অপ্টিমাইজেশন', desc: 'মেইন ব্রাঞ্চের বাগগুলো ফিক্স করা', priority: 'medium', status: 'todo' },
+            { id: 3, title: 'টিম মিটিং', desc: 'সাপ্তাহিক প্রোগ্রেস আলোচনা', priority: 'low', status: 'done' }
+        ];
+
+        function saveTasks() {
+            localStorage.setItem('taskflow_tasks', JSON.stringify(tasks));
+            renderTasks();
+            updateStats();
+        }
+
+        function openModal() {
+            document.getElementById('taskModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('taskModal').classList.add('hidden');
+            document.getElementById('taskForm').reset();
+        }
+
+        function handleAddTask(e) {
+            e.preventDefault();
+            const newTask = {
+                id: Date.now(),
+                title: document.getElementById('taskTitle').value,
+                desc: document.getElementById('taskDesc').value,
+                priority: document.getElementById('taskPriority').value,
+                status: document.getElementById('taskStatus').value
+            };
+            tasks.unshift(newTask);
+            saveTasks();
+            closeModal();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveTasks();
+        }
+
+        function updateStatus(id, newStatus) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.status = newStatus;
+                saveTasks();
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('totalCount').innerText = tasks.length;
+            document.getElementById('progressCount').innerText = tasks.filter(t => t.status === 'inprogress').length;
+            document.getElementById('doneCount').innerText = tasks.filter(t => t.status === 'done').length;
+            document.getElementById('highCount').innerText = tasks.filter(t => t.priority === 'high').length;
+        }
+
+        function renderTasks() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const filter = document.getElementById('filterStatus').value;
+            const container = document.getElementById('taskList');
+
+            const filtered = tasks.filter(t => {
+                const matchSearch = t.title.toLowerCase().includes(search) || t.desc.toLowerCase().includes(search);
+                const matchFilter = filter === 'all' || t.status === filter;
+                return matchSearch && matchFilter;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-gray-500">কোনো টাস্ক পাওয়া যায়নি</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(t => {
+                let badgeColor = 'bg-gray-700 text-gray-300';
+                if(t.priority === 'high') badgeColor = 'bg-red-500/20 text-red-400 border border-red-500/30';
+                if(t.priority === 'medium') badgeColor = 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30';
+                if(t.priority === 'low') badgeColor = 'bg-blue-500/20 text-blue-400 border border-blue-500/30';
+
+                let statusText = 'করতে হবে';
+                let statusColor = 'text-gray-400';
+                if(t.status === 'inprogress') { statusText = 'চলমান'; statusColor = 'text-yellow-400'; }
+                if(t.status === 'done') { statusText = 'সম্পন্ন'; statusColor = 'text-green-400'; }
+
+                return `
+                    p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-gray-750 transition
+                    <div class="space-y-1">
+                        <div class="flex items-center space-x-2">
+                            <h3 class="font-semibold text-white ${t.status === 'done' ? 'line-through text-gray-400' : ''}">${t.title}</h3>
+                            <span class="text-xs px-2 py-0.5 rounded-full font-medium ${badgeColor}">${t.priority.toUpperCase()}</span>
+                        </div>
+                        <p class="text-sm text-gray-400">${t.desc}</p>
+                    </div>
+                    <div class="flex items-center space-x-3 w-full sm:w-auto justify-between sm:justify-end">
+                        <select onchange="updateStatus(${t.id}, this.value)" class="bg-gray-700 text-xs px-2.5 py-1.5 rounded-lg border border-gray-600 ${statusColor} focus:outline-none">
+                            <option value="todo" ${t.status === 'todo' ? 'selected' : ''}>করতে হবে</option>
+                            <option value="inprogress" ${t.status === 'inprogress' ? 'selected' : ''}>চলমান</option>
+                            <option value="done" ${t.status === 'done' ? 'selected' : ''}>সম্পন্ন</option>
+                        </select>
+                        <button onclick="deleteTask(${t.id})" class="text-gray-500 hover:text-red-400 p-1 rounded transition" title="মুছে ফেলুন">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // Initial Load
+        updateStats();
+        renderTasks();
+    </script>
+</body>
+</html>
